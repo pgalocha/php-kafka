@@ -1,0 +1,14 @@
+{
+  "name": "pedro/php-kafka-mini",
+  "type": "project",
+  "require": {
+    "php": "^8.2",
+    "ext-rdkafka": "*",
+    "ramsey/uuid": "^4.7"
+  },
+  "autoload": {
+    "psr-4": {
+      "App\\": "src/"
+    }
+  }
+}
