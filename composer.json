@@ -10,5 +10,8 @@
     "psr-4": {
       "App\\": "src/"
     }
+  },
+  "require-dev": {
+    "kwn/php-rdkafka-stubs": "^3.0"
   }
 }
