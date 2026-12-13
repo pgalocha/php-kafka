@@ -5,6 +5,7 @@ declare(strict_types= 1);
 namespace App\Event;
 
 use DateTimeImmutable;
+use JsonException;
 use Ramsey\Uuid\Uuid;
 
 final readonly class OrderCreatedEvent
