@@ -79,14 +79,14 @@ final class OrderEventConsumer
 
             if ($this->processedStore->hasProcessed($event->eventId)) {
                 echo "[Consumer] Evento duplicado ignorado: {$event->eventId}\n";
-                $this->consumer->commitAsync($message);
+                $this->consumer->commitAsync();
                 return;
             }
 
             $this->processOrderWithRetry($event, $partition, $offset);
 
             $this->processedStore->markAsProcessed($event->eventId);
-            $this->consumer->commitAsync($message);
+            $this->consumer->commitAsync();
         } catch (Throwable $e) {
             $eventId = $event?->eventId ?? 'unknown';
             $key = $event?->orderId ?? (string) ($message->key ?? 'unknown');
@@ -122,11 +122,12 @@ final class OrderEventConsumer
                 } catch (Throwable $dlqError) {
                     // Se nem a DLQ responder, não commita o offset para não perder a mensagem
                     fwrite(STDERR, "[Consumer] Falha crítica ao publicar na DLQ: {$dlqError->getMessage()}\n");
+                    $this->shouldStop = true;
                     return;
                 }
             }
 
-            $this->consumer->commitAsync($message);
+            $this->consumer->commitAsync();
         }
     }
 
