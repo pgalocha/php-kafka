@@ -4,7 +4,8 @@
   "require": {
     "php": "^8.2",
     "ext-rdkafka": "*",
-    "ramsey/uuid": "^4.7"
+    "ramsey/uuid": "^4.7",
+    "vlucas/phpdotenv": "^5.8"
   },
   "autoload": {
     "psr-4": {
