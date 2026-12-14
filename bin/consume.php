@@ -1,5 +1,5 @@
 <?php
-// bin/consume.php
+
 declare(strict_types=1);
 
 require __DIR__ . '/../vendor/autoload.php';
@@ -9,16 +9,22 @@ loadEnv(__DIR__ . '/../.env');
 
 use App\Consumer\OrderEventConsumer;
 use App\Idempotency\ProcessedEventStore;
+use App\Producer\OrderEventProducer;
 
-$brokers = getenv('KAFKA_BROKERS') ?? 'localhost:9092';
-$topic = getenv('KAFKA_TOPIC') ?? 'orders.events';
-$groupId = getenv('KAFKA_GROUP_ID') ?? 'order-notifications-consumer';
+$brokers = getenv('KAFKA_BROKERS') ?: 'localhost:9092';
+$topic = getenv('KAFKA_TOPIC') ?: 'orders.events';
+$groupId = getenv('KAFKA_GROUP_ID') ?: 'order-notifications-consumer';
+$dlqTopic = getenv('KAFKA_DLQ_TOPIC') ?: 'orders.events.dlq';
 
 $consumer = new OrderEventConsumer(
     brokers: $brokers,
     groupId: $groupId,
     topicName: $topic,
     processedStore: new ProcessedEventStore(),
+    dlqProducer: new OrderEventProducer($brokers, $topic),
+    dlqTopic: $dlqTopic,
+    maxRetries: 3,
+    baseDelayMs: 200,
 );
 
 if (function_exists('pcntl_async_signals') && function_exists('pcntl_signal')) {

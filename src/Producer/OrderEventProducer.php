@@ -29,23 +29,51 @@ final class OrderEventProducer
     /** @throws JsonException */
     public function publishOrderCreated(OrderCreatedEvent $event): void
     {
-        $topic = $this->producer->newTopic($this->topicName);
-
-        // Passar $event->orderId como chave garante que eventos da mesma encomenda vão para a mesma partição
-        $topic->produce(
-            partition: RD_KAFKA_PARTITION_UA,
-            msgflags: 0,
-            payload: $event->toJson(),
+        $this->publishRaw(
+            targetTopic: $this->topicName,
             key: $event->orderId,
+            payload: $event->toJson(),
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $dlqMeta
+     * @throws JsonException
+     */
+    public function publishToDlq(
+        string $key,
+        string $originalPayload,
+        array $dlqMeta,
+        string $dlqTopic = 'orders.events.dlq',
+    ): void {
+        $envelope = json_encode([
+            'dlq_metadata' => $dlqMeta,
+            'original_payload' => $originalPayload,
+        ], JSON_THROW_ON_ERROR);
+
+        $this->publishRaw(
+            targetTopic: $dlqTopic,
+            key: $key,
+            payload: $envelope,
+        );
+    }
+
+    public function publishRaw(string $targetTopic, string $key, string $payload): void
+    {
+        $topic = $this->producer->newTopic($targetTopic);
+
+        $topic->produce(
+            partition: \RD_KAFKA_PARTITION_UA,
+            msgflags: 0,
+            payload: $payload,
+            key: $key,
         );
 
-        // Drena eventos de entrega/erros internos
         $this->producer->poll(0);
 
-        // Garante que as mensagens em buffer saem antes de terminar o script/pedido
         $flushResult = $this->producer->flush(10_000);
-        if ($flushResult !== RD_KAFKA_RESP_ERR_NO_ERROR) {
-            throw new RuntimeException("Falha ao fazer flush ao Kafka (código: {$flushResult})");
+        if ($flushResult !== \RD_KAFKA_RESP_ERR_NO_ERROR) {
+            throw new RuntimeException("Falha ao fazer flush ao Kafka no tópico '{$targetTopic}' (código: {$flushResult})");
         }
     }
 }
